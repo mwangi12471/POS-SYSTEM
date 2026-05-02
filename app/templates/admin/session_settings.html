@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Session Settings{% endblock %}
+{% block page_title %}Session Settings{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-dark text-white fw-semibold">
+        <i class="bi bi-gear"></i> Day Session Controls
+      </div>
+      <div class="card-body">
+        <form method="POST">
+
+          <!-- AUTO OPEN -->
+          <div class="p-3 rounded mb-4" style="background:#d1e7dd;border:1px solid #198754;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <div class="fw-bold"><i class="bi bi-door-open"></i> Auto Open Session</div>
+                <div class="text-muted small">Automatically create today's session at a set time</div>
+              </div>
+              <div class="form-check form-switch ms-3">
+                <input class="form-check-input" type="checkbox" role="switch"
+                  name="auto_open" id="auto_open" style="width:3rem;height:1.5rem;"
+                  {{ 'checked' if s.auto_open else '' }}
+                  onchange="toggleRow('open_time_row')">
+              </div>
+            </div>
+            <div id="open_time_row"
+              style="display:{{ 'flex' if s.auto_open else 'none' }};gap:10px;align-items:center;flex-wrap:wrap;">
+              <label class="fw-semibold">Open at:</label>
+              <select name="open_hour" class="form-select" style="width:90px;">
+                {% for h in range(1, 13) %}
+                <option value="{{ h }}" {{ 'selected' if s.open_hour_12 == h else '' }}>{{ '%02d'|format(h) }}</option>
+                {% endfor %}
+              </select>
+              <span class="fw-bold">:</span>
+              <select name="open_minute" class="form-select" style="width:90px;">
+                {% for m in [0, 15, 30, 45] %}
+                <option value="{{ m }}" {{ 'selected' if s.open_minute == m else '' }}>{{ '%02d'|format(m) }}</option>
+                {% endfor %}
+              </select>
+              <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="open_ampm" id="open_am" value="AM"
+                  {{ 'checked' if s.open_ampm == 'AM' else '' }}>
+                <label class="btn btn-outline-success btn-sm" for="open_am">AM</label>
+                <input type="radio" class="btn-check" name="open_ampm" id="open_pm" value="PM"
+                  {{ 'checked' if s.open_ampm == 'PM' else '' }}>
+                <label class="btn btn-outline-success btn-sm" for="open_pm">PM</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUTO LOCK -->
+          <div class="p-3 rounded mb-4" style="background:#fff3cd;border:1px solid #ffc107;">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div>
+                <div class="fw-bold"><i class="bi bi-lock"></i> Auto Lock Session</div>
+                <div class="text-muted small">Automatically lock the session at a set time</div>
+              </div>
+              <div class="form-check form-switch ms-3">
+                <input class="form-check-input" type="checkbox" role="switch"
+                  name="auto_lock" id="auto_lock" style="width:3rem;height:1.5rem;"
+                  {{ 'checked' if s.auto_lock else '' }}
+                  onchange="toggleRow('lock_time_row')">
+              </div>
+            </div>
+            <div id="lock_time_row"
+              style="display:{{ 'flex' if s.auto_lock else 'none' }};gap:10px;align-items:center;flex-wrap:wrap;">
+              <label class="fw-semibold">Lock at:</label>
+              <select name="lock_hour" class="form-select" style="width:90px;">
+                {% for h in range(1, 13) %}
+                <option value="{{ h }}" {{ 'selected' if s.lock_hour_12 == h else '' }}>{{ '%02d'|format(h) }}</option>
+                {% endfor %}
+              </select>
+              <span class="fw-bold">:</span>
+              <select name="lock_minute" class="form-select" style="width:90px;">
+                {% for m in [0, 15, 30, 45] %}
+                <option value="{{ m }}" {{ 'selected' if s.lock_minute == m else '' }}>{{ '%02d'|format(m) }}</option>
+                {% endfor %}
+              </select>
+              <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="lock_ampm" id="lock_am" value="AM"
+                  {{ 'checked' if s.lock_ampm == 'AM' else '' }}>
+                <label class="btn btn-outline-warning btn-sm" for="lock_am">AM</label>
+                <input type="radio" class="btn-check" name="lock_ampm" id="lock_pm" value="PM"
+                  {{ 'checked' if s.lock_ampm == 'PM' else '' }}>
+                <label class="btn btn-outline-warning btn-sm" for="lock_pm">PM</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current status -->
+          <div class="p-3 rounded mb-4" style="background:#f8f9fa;border:1px solid #dee2e6;">
+            <div class="fw-semibold mb-2"><i class="bi bi-info-circle"></i> Current Status</div>
+            <div class="d-flex gap-4 flex-wrap">
+              <div>
+                <div class="text-muted small">Auto Open</div>
+                {% if s.auto_open %}
+                  <span class="badge bg-success fs-6">
+                    ON — {{ '%02d'|format(s.open_hour_12) }}:{{ '%02d'|format(s.open_minute) }} {{ s.open_ampm }}
+                  </span>
+                {% else %}
+                  <span class="badge bg-secondary">OFF</span>
+                {% endif %}
+              </div>
+              <div>
+                <div class="text-muted small">Auto Lock</div>
+                {% if s.auto_lock %}
+                  <span class="badge bg-warning text-dark fs-6">
+                    ON — {{ '%02d'|format(s.lock_hour_12) }}:{{ '%02d'|format(s.lock_minute) }} {{ s.lock_ampm }}
+                  </span>
+                {% else %}
+                  <span class="badge bg-secondary">OFF</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 mb-3">
+            <i class="bi bi-save"></i> Save Settings
+          </button>
+        </form>
+
+        <!-- Manual controls -->
+        <div class="p-3 rounded" style="background:#f8d7da;border:1px solid #f5c2c7;">
+          <div class="fw-semibold mb-2"><i class="bi bi-shield-lock"></i> Manual Override</div>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('stock.daily') }}" class="btn btn-success btn-sm">
+              <i class="bi bi-door-open"></i> Open Today's Session
+            </a>
+            <a href="{{ url_for('stock.close_day') }}" class="btn btn-danger btn-sm">
+              <i class="bi bi-lock"></i> Close Today's Session
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function toggleRow(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+}
+</script>
+{% endblock %}

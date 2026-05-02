@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Conversion Settings - POS System{% endblock %}
+{% block page_title %}Conversion Settings{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-arrow-left-right"></i> Product Conversion Settings
+        <small class="text-muted fw-normal ms-2">Tick products that can be converted to tots</small>
+    </div>
+    <div class="card-body p-0">
+        <form method="POST" action="{{ url_for('admin.save_conversions') }}">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Product</th>
+                        <th>Department</th>
+                        <th class="text-center">Convert to Tots?</th>
+                        <th>Tots Per Bottle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in products %}
+                    <tr>
+                        <td class="fw-semibold">{{ p.name }}</td>
+                        <td class="text-muted">{{ p.department.name if p.department else '-' }}</td>
+                        <td class="text-center">
+                            <div class="form-check d-flex justify-content-center">
+                                <input class="form-check-input conv-check" type="checkbox"
+                                    name="convert_{{ p.id }}"
+                                    id="conv_{{ p.id }}"
+                                    data-id="{{ p.id }}"
+                                    {% if p.conversion and p.conversion.can_convert_to_tots %}checked{% endif %}>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="number" name="tots_{{ p.id }}"
+                                id="tots_{{ p.id }}"
+                                class="form-control form-control-sm w-50 tots-input"
+                                step="0.5" min="1"
+                                value="{{ p.conversion.tots_per_bottle if p.conversion else 24 }}"
+                                {% if not (p.conversion and p.conversion.can_convert_to_tots) %}disabled{% endif %}>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="p-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save"></i> Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.conv-check').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+        const totsInput = document.getElementById('tots_' + this.dataset.id);
+        totsInput.disabled = !this.checked;
+    });
+});
+</script>
+{% endblock %}

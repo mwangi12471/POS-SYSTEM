@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Credits - POS System{% endblock %}
+{% block page_title %}Credit Sales{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-person-plus"></i> Add Credit Sale
+            </div>
+            <div class="card-body">
+                {% if not session %}
+                <div class="alert alert-warning">No active session for today.</div>
+                {% else %}
+                <form method="POST" action="{{ url_for('credits.add') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Customer Name <span class="text-danger">*</span></label>
+                        <input type="text" name="customer_name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount (KSh) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <input type="text" name="description" class="form-control" placeholder="What was bought...">
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100">
+                        <i class="bi bi-plus-lg"></i> Record Credit
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <!-- Unpaid credits -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between">
+                <span><i class="bi bi-exclamation-circle text-danger"></i> Outstanding Credits</span>
+                <span class="badge bg-danger">{{ unpaid|length }}</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0" style="font-size:13px;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Customer</th>
+                            <th>Description</th>
+                            <th>Date</th>
+                            <th class="text-end">Amount</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in unpaid %}
+                        <tr>
+                            <td class="fw-semibold">{{ c.customer_name }}</td>
+                            <td class="text-muted">{{ c.description or '-' }}</td>
+                            <td class="text-muted">{{ c.created_at.strftime('%d %b %Y') }}</td>
+                            <td class="text-end text-danger fw-bold">KSh {{ '{:,.2f}'.format(c.amount) }}</td>
+                            <td>
+                                <form method="POST" action="{{ url_for('credits.mark_paid', id=c.id) }}" class="d-inline">
+                                    <button class="btn btn-sm btn-success" title="Mark Paid">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ url_for('credits.delete', id=c.id) }}" class="d-inline"
+                                      onsubmit="return confirm('Delete this credit record?')">
+                                    <button class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">No outstanding credits.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if unpaid %}
+                    <tfoot class="table-light">
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Total Outstanding:</td>
+                            <td class="text-end fw-bold text-danger">
+                                KSh {{ '{:,.2f}'.format(unpaid|sum(attribute='amount')) }}
+                            </td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Paid today -->
+        {% if paid_today %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-check-circle text-success"></i> Paid Today
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0" style="font-size:13px;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Customer</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in paid_today %}
+                        <tr>
+                            <td>{{ c.customer_name }}</td>
+                            <td class="text-muted">{{ c.description or '-' }}</td>
+                            <td class="text-end text-success fw-bold">KSh {{ '{:,.2f}'.format(c.amount) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

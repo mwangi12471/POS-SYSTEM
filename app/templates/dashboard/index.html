@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="stat-card h-100" style="border-color:#4e9af1;">
+      <div class="text-muted" style="font-size:12px;">Today Sales</div>
+      <div class="fs-4 fw-bold mt-1">KSh {{ '{:,.0f}'.format(today_sales) }}</div>
+      <div class="text-muted" style="font-size:12px;">{{ today_units }} units sold</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card h-100" style="border-color:#2ecc71;">
+      {% if collection %}
+        {% set v = collection.variance or 0 %}
+        <div class="text-muted" style="font-size:12px;">Collection Variance</div>
+        <div class="fs-4 fw-bold mt-1 {{ 'text-success' if v >= 0 else 'text-danger' }}">
+          {{ '+' if v > 0 else '' }}KSh {{ '{:,.0f}'.format(v) }}
+        </div>
+        <div class="text-muted" style="font-size:12px;">
+          {{ 'Surplus' if v > 0 else 'Deficit' if v < 0 else 'Balanced' }}
+        </div>
+      {% else %}
+        <div class="text-muted" style="font-size:12px;">Collection Variance</div>
+        <div class="fs-4 fw-bold mt-1 text-muted">—</div>
+        <div class="text-muted" style="font-size:12px;">Not collected yet</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card h-100" style="border-color:#e74c3c;">
+      <div class="text-muted" style="font-size:12px;">Outstanding Credit</div>
+      <div class="fs-4 fw-bold mt-1 text-danger">KSh {{ '{:,.0f}'.format(outstanding_amount) }}</div>
+      <div class="text-muted" style="font-size:12px;">{{ outstanding_credits }} open credit(s)</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card h-100" style="border-color:#f39c12;">
+      <div class="text-muted" style="font-size:12px;">Low Stock Items</div>
+      <div class="fs-4 fw-bold mt-1 text-warning">{{ low_stock }}</div>
+      <div class="text-muted" style="font-size:12px;">Need restocking</div>
+    </div>
+  </div>
+</div>
+
+<!-- Session bar -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body py-2 px-4 d-flex justify-content-between align-items-center">
+    <div class="d-flex align-items-center gap-3">
+      <span class="fw-semibold">Today Session:</span>
+      {% if session %}
+        {% if session.is_closed %}
+          <span class="badge bg-danger">Closed</span>
+        {% else %}
+          <span class="badge bg-success">Open</span>
+        {% endif %}
+        <span class="text-muted small">{{ session.opened_at.strftime('%H:%M') }}</span>
+      {% else %}
+        <span class="badge bg-secondary">No Session</span>
+      {% endif %}
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('stock.daily') }}" class="btn btn-sm btn-primary">
+        <i class="bi bi-table"></i> Stock Sheet
+      </a>
+      <a href="{{ url_for('collections.index') }}" class="btn btn-sm btn-warning">
+        <i class="bi bi-cash-coin"></i> Collections
+      </a>
+      <a href="{{ url_for('credits.index') }}" class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-person-lines-fill"></i> Credits
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-graph-up"></i> Sales — Last 7 Days
+      </div>
+      <div class="card-body">
+        <canvas id="trendChart" height="100"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white fw-semibold">
+        <i class="bi bi-pie-chart"></i> Today by Department
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        {% if dept_labels %}
+        <canvas id="deptChart"></canvas>
+        {% else %}
+        <div class="text-center text-muted">
+          <i class="bi bi-pie-chart" style="font-size:40px;opacity:0.2;"></i>
+          <p class="mt-2 small">No sales today</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if collection %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white fw-semibold">
+    <i class="bi bi-cash-stack"></i> Today Collection Breakdown
+  </div>
+  <div class="card-body">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <div class="p-3 rounded" style="background:#e8f4fd;">
+          <div class="text-muted small">Cash</div>
+          <div class="fw-bold fs-5">KSh {{ '{:,.0f}'.format(collection.cash or 0) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 rounded" style="background:#e8fdf0;">
+          <div class="text-muted small">M-Pesa</div>
+          <div class="fw-bold fs-5">KSh {{ '{:,.0f}'.format(collection.mpesa or 0) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 rounded" style="background:#fdf6e8;">
+          <div class="text-muted small">PDQ / Card</div>
+          <div class="fw-bold fs-5">KSh {{ '{:,.0f}'.format(collection.pdq or 0) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="p-3 rounded" style="background:#fdf0f0;">
+          <div class="text-muted small">Credit</div>
+          <div class="fw-bold fs-5 text-danger">KSh {{ '{:,.0f}'.format(collection.credit or 0) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const COLORS = ['#4e9af1','#2ecc71','#e74c3c','#f39c12','#9b59b6','#1abc9c','#e67e22','#3498db'];
+new Chart(document.getElementById('trendChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ trend_labels | tojson }},
+    datasets: [{ label: 'Sales (KSh)', data: {{ trend_values | tojson }},
+      backgroundColor: '#4e9af1', borderRadius: 6 }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { callback: v => 'KSh ' + v.toLocaleString() }}}
+  }
+});
+{% if dept_labels %}
+new Chart(document.getElementById('deptChart'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ dept_labels | tojson }},
+    datasets: [{ data: {{ dept_values | tojson }}, backgroundColor: COLORS }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+});
+{% endif %}
+</script>
+{% endblock %}

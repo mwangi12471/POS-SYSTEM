@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% block title %}Collections - POS System{% endblock %}
+{% block page_title %}Daily Collections{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-cash-stack"></i> Enter Collection
+            </div>
+            <div class="card-body">
+                {% if not session %}
+                <div class="alert alert-warning">No active session for today.</div>
+                {% else %}
+                <form method="POST" action="{{ url_for('collections.index') }}">
+                    <div class="mb-3">
+                        <label class="form-label">Expected (from Sales)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">KSh</span>
+                            <input type="text" class="form-control bg-light" value="{{ '{:,.2f}'.format(expected) }}" disabled>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cash <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">KSh</span>
+                            <input type="number" name="cash" class="form-control" step="0.01" min="0"
+                                value="{{ collection.cash if collection else 0 }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">M-Pesa</label>
+                        <div class="input-group">
+                            <span class="input-group-text">KSh</span>
+                            <input type="number" name="mpesa" class="form-control" step="0.01" min="0"
+                                value="{{ collection.mpesa if collection else 0 }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">PDQ / Card</label>
+                        <div class="input-group">
+                            <span class="input-group-text">KSh</span>
+                            <input type="number" name="pdq" class="form-control" step="0.01" min="0"
+                                value="{{ collection.pdq if collection else 0 }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Credit (auto)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">KSh</span>
+                            <input type="text" class="form-control bg-light text-danger"
+                                value="{{ '{:,.2f}'.format(credit_total) }}" disabled>
+                        </div>
+                        <div class="form-text">Auto-calculated from today's credit sales</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <input type="text" name="notes" class="form-control"
+                            value="{{ collection.notes if collection else '' }}"
+                            placeholder="Any remarks...">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-save"></i> Save Collection
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        {% if collection %}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-receipt"></i> Collection Summary
+            </div>
+            <div class="card-body">
+                <div class="row g-3 text-center mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded" style="background:#e8f4fd;">
+                            <div class="text-muted small">Cash</div>
+                            <div class="fw-bold">KSh {{ '{:,.0f}'.format(collection.cash or 0) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded" style="background:#e8fdf0;">
+                            <div class="text-muted small">M-Pesa</div>
+                            <div class="fw-bold">KSh {{ '{:,.0f}'.format(collection.mpesa or 0) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded" style="background:#fdf6e8;">
+                            <div class="text-muted small">PDQ</div>
+                            <div class="fw-bold">KSh {{ '{:,.0f}'.format(collection.pdq or 0) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-3 rounded" style="background:#fdf0f0;">
+                            <div class="text-muted small">Credit</div>
+                            <div class="fw-bold text-danger">KSh {{ '{:,.0f}'.format(collection.credit or 0) }}</div>
+                        </div>
+                    </div>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-muted">Total Banked</td>
+                        <td class="fw-bold text-end">KSh {{ '{:,.2f}'.format(collection.total_banked or 0) }}</td>
+                    </tr>
+                    <tr>
+                        <td class="text-muted">Expected</td>
+                        <td class="fw-bold text-end">KSh {{ '{:,.2f}'.format(collection.expected or 0) }}</td>
+                    </tr>
+                    <tr class="table-light">
+                        <td class="fw-bold">Variance</td>
+                        <td class="fw-bold text-end {{ 'text-success' if collection.variance >= 0 else 'text-danger' }}">
+                            {{ '+' if collection.variance > 0 else '' }}KSh {{ '{:,.2f}'.format(collection.variance or 0) }}
+                            <span class="ms-1 badge {{ 'bg-success' if collection.variance == 0 else 'bg-warning text-dark' if collection.variance > 0 else 'bg-danger' }}">
+                                {{ 'Balanced' if collection.variance == 0 else 'Surplus' if collection.variance > 0 else 'Deficit' }}
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Today's credit sales -->
+        {% if credit_sales %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">
+                <i class="bi bi-person-lines-fill"></i> Today's Credit Sales
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Customer</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in credit_sales %}
+                        <tr>
+                            <td>{{ c.customer_name }}</td>
+                            <td class="text-muted">{{ c.description or '-' }}</td>
+                            <td class="text-end">KSh {{ '{:,.2f}'.format(c.amount) }}</td>
+                            <td>
+                                {% if c.is_paid %}
+                                <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                <span class="badge bg-danger">Unpaid</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
